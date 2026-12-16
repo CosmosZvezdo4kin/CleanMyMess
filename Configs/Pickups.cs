@@ -1,0 +1,53 @@
+using System.Collections.Generic;
+using InventorySystem.Items;
+using MapGeneration;
+
+namespace CleanMyMess.Configs;
+
+public class Pickups
+{
+    public bool IsEnabled { get; set; } = true;
+    public bool SpawnOnRoundEnd { get; set; } = false;
+    public bool IgnoreServerPickups { get; set; } = true;
+    public int TotalLimit { get; set; } = 600;
+    public float CoroutineDelay { get; set; } = 20f;
+    public float DefaultMaxExistenceTime { get; set; } = 240;
+    public Dictionary<ItemRarity, float> RarityMaxExistenceTime { get; set; } = new()
+    {
+        { ItemRarity.Unique, 0 }
+    };
+    public Dictionary<ItemCategory, float> CategoryMinExistenceTime { get; set; } = new();
+    public Dictionary<ItemType, float> ItemMinExistenceTime { get; set; } = new()
+    {
+        { ItemType.Coin, 120 },
+        { ItemType.Flashlight, 120 },
+        { ItemType.Radio, 120 },
+        { ItemType.ArmorLight, 160 },
+        { ItemType.Ammo9x19, 160 },
+        { ItemType.Ammo12gauge, 160 },
+        { ItemType.Ammo44cal, 160 },
+        { ItemType.Ammo556x45, 160 },
+        { ItemType.Ammo762x39, 160 },
+        { ItemType.ArmorCombat, 160 }
+    };
+    public List<FacilityZone> CleanZonesOnLczDecontamination { get; set; } = new() 
+    {
+        FacilityZone.LightContainment
+    };
+    public List<FacilityZone> CleanZonesOnWarheadDetonation { get; set; } = new()
+    {
+        FacilityZone.LightContainment,
+        FacilityZone.HeavyContainment,
+        FacilityZone.Entrance
+    };
+    public List<FacilityZone> CleanZonesOnRoundEnd { get; set; } = new()
+    {
+        FacilityZone.LightContainment,
+        FacilityZone.HeavyContainment,
+        FacilityZone.Entrance,
+        FacilityZone.Surface,
+        FacilityZone.Other,
+        FacilityZone.Other
+    };
+    public ProximityCheck ProximityCheck { get; set; } = new();
+}
