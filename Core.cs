@@ -26,7 +26,7 @@ public class Core : Plugin
     public override string Name => "CleanMyMess";
     public override string Description => "CleanMyMess";
     public override string Author => "CosmosZvezdochkin";
-    public override Version Version => new(1, 0, 0);
+    public override Version Version => new(0, 9, 0);
     public override Version RequiredApiVersion => new(LabApiProperties.CompiledVersion);
 
     internal static Core Singleton;
