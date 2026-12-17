@@ -6,10 +6,11 @@ namespace CleanMyMess.Configs;
 
 public class Ragdolls
 {
-    public bool IsEnabled { get; set; } = true;
+    public bool SetOwner { get; set; } = true;
     public bool SpawnOnRoundEnd { get; set; } = false;
-    public bool IgnoreServerRagdolls { get; set; } = true;
-    public int TotalLimit { get; set; } = 50;
+    public bool ExcludeServerRagdollsOnRegular { get; set; } = true;
+    public bool ExcludeServerRagdollsOnEvents { get; set; } = false;
+    public int TotalLimit { get; set; } = 40;
     public float CoroutineDelay { get; set; } = 20f;
     public float DefaultMaxExistenceTime { get; set; } = 240;
     public Dictionary<Faction, float> FactionMaxExistenceTime { get; set; } = new()

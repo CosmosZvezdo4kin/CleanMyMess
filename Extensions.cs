@@ -86,13 +86,17 @@ public static class Extensions
     
     public static bool IsAnyPlayerNear(this Pickup pickup) => Player.List.Any(x => !x.IsDestroyed && x.IsReady && x.IsAlive && x.GetPickupMinDistance() > 0 && Vector3.Distance(x.Position, pickup.Position) < x.GetPickupMinDistance());
     
+    public static bool IsServer(this Pickup pickup) => !pickup.Base.PreviousOwner.IsSet || (ReferenceHub.TryGetLocalHub(out var localHub) && pickup.Base.PreviousOwner.Hub == localHub);
+
+    public static bool IsSpawned(this Pickup pickup, bool checkServer = true) => pickup.GameObject != null && (!checkServer || NetworkServer.spawned.ContainsKey(pickup.Base.netId));
+    
     public static bool IsAnyPlayerNear(this Ragdoll ragdoll) => Player.List.Any(x => !x.IsDestroyed && x.IsReady && x.IsAlive && x.GetRagdollMinDistance() > 0 && Vector3.Distance(x.Position, ragdoll.Position) < x.GetRagdollMinDistance());
     
     public static bool IsScp3114Disguise(this Ragdoll ragdoll) => Player.List.Any(x => !x.IsDestroyed && x.IsReady && x.IsAlive && x.RoleBase is Scp3114Role scp3114Role && scp3114Role.CurIdentity.Ragdoll != null && scp3114Role.CurIdentity.Ragdoll == ragdoll.Base);
     
     public static bool IsServer(this Ragdoll ragdoll) => ragdoll.Base.NetworkInfo.OwnerHub == null || (ReferenceHub.TryGetLocalHub(out var localHub) && ragdoll.Base.NetworkInfo.OwnerHub == localHub);
     
-    public static bool IsValid(Ragdoll ragdoll) => ragdoll.Base.gameObject != null && NetworkServer.spawned.ContainsKey(ragdoll.Base.netId);
+    public static bool IsSpawned(this Ragdoll ragdoll, bool checkServer = true) => ragdoll.Base.gameObject != null && (!checkServer || NetworkServer.spawned.ContainsKey(ragdoll.Base.netId));
     
     private static float GetPickupMinDistance(this Player player)
     {

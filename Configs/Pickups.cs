@@ -6,10 +6,14 @@ namespace CleanMyMess.Configs;
 
 public class Pickups
 {
-    public bool IsEnabled { get; set; } = true;
+    public bool SetOwner { get; set; } = true;
     public bool SpawnOnRoundEnd { get; set; } = false;
-    public bool IgnoreServerPickups { get; set; } = true;
-    public int TotalLimit { get; set; } = 600;
+    public bool ExcludeServerPickupsOnRegular { get; set; } = true;
+    public bool ExcludeLockedPickupsOnRegular { get; set; } = true;
+    public bool ExcludePocketDimensionOnRegular { get; set; } = true;
+    public bool ExcludeServerPickupsOnEvents { get; set; } = false;
+    public bool ExcludeLockedPickupsOnEvents { get; set; } = false;
+    public int TotalLimit { get; set; } = 450;
     public float CoroutineDelay { get; set; } = 20f;
     public float DefaultMaxExistenceTime { get; set; } = 240;
     public Dictionary<ItemRarity, float> RarityMaxExistenceTime { get; set; } = new()

@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Footprinting;
+using InventorySystem;
+using InventorySystem.Items.ThrowableProjectiles;
+using InventorySystem.Items.Usables.Scp244;
 using LabApi.Events.Arguments.PlayerEvents;
 using LabApi.Events.Arguments.ServerEvents;
 using LabApi.Events.Arguments.WarheadEvents;
@@ -11,13 +14,17 @@ using LabApi.Features;
 using LabApi.Features.Wrappers;
 using LabApi.Loader;
 using LabApi.Loader.Features.Plugins;
+using LabApi.Loader.Features.Plugins.Enums;
+using LightContainmentZoneDecontamination;
 using MapGeneration;
 using MEC;
 using Mirror;
+using PlayerRoles;
 using PlayerRoles.Ragdolls;
 using UnityEngine;
 using Logger = LabApi.Features.Console.Logger;
 using Object = UnityEngine.Object;
+using ThrowableItem = InventorySystem.Items.ThrowableProjectiles.ThrowableItem;
 
 namespace CleanMyMess;
 
@@ -26,22 +33,22 @@ public class Core : Plugin
     public override string Name => "CleanMyMess";
     public override string Description => "CleanMyMess";
     public override string Author => "CosmosZvezdochkin";
-    public override Version Version => new(0, 9, 0);
+    public override Version Version => new(1, 0, 0);
     public override Version RequiredApiVersion => new(LabApiProperties.CompiledVersion);
+    public override LoadPriority Priority => LoadPriority.Lowest;
 
     internal static Core Singleton;
 
     internal Config Config;
     
     private bool _hasValidConfigs;
+    private bool _isLczDecontaminationStarted;
     private CoroutineHandle _pickupsCoroutine;
     private CoroutineHandle _ragdollsCoroutine;
-    private int cleanedPickups;
-    private int cleanedRagdolls;
+    private int _cleanedPickups;
+    private int _cleanedRagdolls;
     
-    private readonly HashSet<uint> uniquePickups = new();
-    private readonly HashSet<uint> uniqueRagdolls = new();
-    private readonly List<CoroutineHandle> miscCoroutines = new();
+    private readonly List<CoroutineHandle> _miscCoroutines = new();
 
     public override void Enable()
     {
@@ -53,10 +60,10 @@ public class Core : Plugin
         
         RegisterEvents();
 
-        if (Config.Pickups.IsEnabled && !_pickupsCoroutine.IsRunning)
+        if (Config.Pickups.CoroutineDelay > 0 && !_pickupsCoroutine.IsRunning)
             _pickupsCoroutine = Timing.RunCoroutine(CleanupPickups());
         
-        if (Config.Ragdolls.IsEnabled && !_ragdollsCoroutine.IsRunning)
+        if (Config.Ragdolls.CoroutineDelay > 0 && !_ragdollsCoroutine.IsRunning)
             _ragdollsCoroutine = Timing.RunCoroutine(CleanupRagdolls());
 
         Singleton = this;
@@ -86,16 +93,15 @@ public class Core : Plugin
         if (_ragdollsCoroutine.IsRunning)
             Timing.KillCoroutines(_ragdollsCoroutine);
 
-        foreach (var coroutine in miscCoroutines.Where(x => x.IsRunning))
+        foreach (var coroutine in _miscCoroutines.Where(x => x.IsRunning))
             Timing.KillCoroutines(coroutine);
         
-        miscCoroutines.Clear();
+        _miscCoroutines.Clear();
         
-        cleanedPickups = 0;
-        cleanedRagdolls = 0;
-        
-        uniquePickups.Clear();
-        uniqueRagdolls.Clear();
+        _cleanedPickups = 0;
+        _cleanedRagdolls = 0;
+
+        _isLczDecontaminationStarted = false;
     }
 
     private void RegisterEvents()
@@ -108,9 +114,12 @@ public class Core : Plugin
         ServerEvents.ItemSpawned += OnItemSpawned;
         
         WarheadEvents.Detonated += OnDetonated;
-
+        
         PlayerEvents.SpawningRagdoll += OnSpawningRagdoll;
         PlayerEvents.SpawnedRagdoll += OnSpawnedRagdoll;
+        PlayerEvents.DroppedItem += OnDroppedItem;
+        PlayerEvents.DroppedAmmo += OnDroppedAmmo;
+        PlayerEvents.Dying += OnDying;
     }
 
     private void UnregisterEvents()
@@ -126,14 +135,16 @@ public class Core : Plugin
 
         PlayerEvents.SpawningRagdoll -= OnSpawningRagdoll;
         PlayerEvents.SpawnedRagdoll -= OnSpawnedRagdoll;
+        PlayerEvents.DroppedItem -= OnDroppedItem;
+        PlayerEvents.DroppedAmmo -= OnDroppedAmmo;
     }
 
     private void OnWaitingForPlayers()
     {
-        if (Config.Pickups.IsEnabled && !_pickupsCoroutine.IsRunning)
+        if (Config.Pickups.CoroutineDelay > 0 && !_pickupsCoroutine.IsRunning)
             _pickupsCoroutine = Timing.RunCoroutine(CleanupPickups());
         
-        if (Config.Ragdolls.IsEnabled && !_ragdollsCoroutine.IsRunning)
+        if (Config.Ragdolls.CoroutineDelay > 0 && !_ragdollsCoroutine.IsRunning)
             _ragdollsCoroutine = Timing.RunCoroutine(CleanupRagdolls());
     }
 
@@ -145,13 +156,28 @@ public class Core : Plugin
     private void OnRoundEnded(RoundEndedEventArgs ev)
     {
         if (Config.Ragdolls.CleanZonesOnRoundEnd.Any())
-            miscCoroutines.Add(Timing.RunCoroutine(CleanupRagdollsInZones(Config.Ragdolls.CleanZonesOnRoundEnd)));
+            _miscCoroutines.Add(Timing.RunCoroutine(CleanupRagdollsInZones(Config.Ragdolls.CleanZonesOnRoundEnd)));
+        
+        if (Config.Pickups.CleanZonesOnRoundEnd.Any())
+            _miscCoroutines.Add(Timing.RunCoroutine(CleanupPickupsInZones(Config.Pickups.CleanZonesOnRoundEnd)));
+        
+        Logger.Info($"This round was cleaned up {_cleanedRagdolls} ragdoll(-s) and {_cleanedPickups} pickup(-s)");
     }
 
     private void OnLczDecontaminationStarted()
     {
+        // this prevents event spam
+        
+        if (_isLczDecontaminationStarted)
+            return;
+
+        _isLczDecontaminationStarted = true;
+        
         if (Config.Ragdolls.CleanZonesOnLczDecontamination.Any())
-            miscCoroutines.Add(Timing.RunCoroutine(CleanupRagdollsInZones(Config.Ragdolls.CleanZonesOnLczDecontamination)));
+            _miscCoroutines.Add(Timing.RunCoroutine(CleanupRagdollsInZones(Config.Ragdolls.CleanZonesOnLczDecontamination)));
+        
+        if (Config.Pickups.CleanZonesOnLczDecontamination.Any())
+            _miscCoroutines.Add(Timing.RunCoroutine(CleanupPickupsInZones(Config.Pickups.CleanZonesOnLczDecontamination)));
     }
 
     private void OnItemSpawning(ItemSpawningEventArgs ev)
@@ -159,22 +185,23 @@ public class Core : Plugin
         if (!ev.IsAllowed)
             return;
 
-        if (Round.IsRoundEnded && !Config.Pickups.SpawnOnRoundEnd)
+        if (Round.IsRoundEnded && !Config.Pickups.SpawnOnRoundEnd && !ev.ItemType.TryGetTemplate(out ThrowableItem _))
             ev.IsAllowed = false;
     }
 
     private void OnItemSpawned(ItemSpawnedEventArgs ev)
     {
-        if (!ev.Pickup.Base.PreviousOwner.IsSet && ReferenceHub.TryGetLocalHub(out var localHub))
+        if (Config.Pickups.SetOwner && !ev.Pickup.Base.PreviousOwner.IsSet && ReferenceHub.TryGetLocalHub(out var localHub))
             ev.Pickup.Base.PreviousOwner = new Footprint(localHub);
-
-        uniquePickups.Add(ev.Pickup.Serial);
     }
 
     private void OnDetonated(WarheadDetonatedEventArgs ev)
     {
         if (Config.Ragdolls.CleanZonesOnWarheadDetonation.Any())
-            miscCoroutines.Add(Timing.RunCoroutine(CleanupRagdollsInZones(Config.Ragdolls.CleanZonesOnWarheadDetonation)));
+            _miscCoroutines.Add(Timing.RunCoroutine(CleanupRagdollsInZones(Config.Ragdolls.CleanZonesOnWarheadDetonation)));
+        
+        if (Config.Pickups.CleanZonesOnWarheadDetonation.Any())
+            _miscCoroutines.Add(Timing.RunCoroutine(CleanupPickupsInZones(Config.Pickups.CleanZonesOnWarheadDetonation)));
     }
 
     private void OnSpawningRagdoll(PlayerSpawningRagdollEventArgs ev)
@@ -188,11 +215,154 @@ public class Core : Plugin
     
     private void OnSpawnedRagdoll(PlayerSpawnedRagdollEventArgs ev)
     {
-        uniqueRagdolls.Add(ev.Ragdoll.Serial);
+        if (Config.Ragdolls.SetOwner && ev.Ragdoll.Base.NetworkInfo.OwnerHub == null &&
+            ReferenceHub.TryGetLocalHub(out var localHub))
+        {
+            RagdollData newRagdollData = new(localHub, ev.Ragdoll.Base.NetworkInfo.Handler,
+                ev.Ragdoll.Base.NetworkInfo.RoleType, ev.Ragdoll.Base.NetworkInfo.StartRelativePosition,
+                ev.Ragdoll.Base.NetworkInfo.StartRelativeRotation, ev.Ragdoll.Base.NetworkInfo.Scale, string.Empty,
+                ev.Ragdoll.Base.NetworkInfo.CreationTime, ev.Ragdoll.Base.NetworkInfo.Serial);
+
+            ev.Ragdoll.Base.NetworkInfo = newRagdollData;
+        }
+    }
+
+    private void OnDroppedItem(PlayerDroppedItemEventArgs ev)
+    {
+        if (Round.IsRoundEnded && !Config.Pickups.SpawnOnRoundEnd && ev.Pickup.Base is not ThrownProjectile)
+            ev.Pickup.Destroy();
+    }
+
+    private void OnDroppedAmmo(PlayerDroppedAmmoEventArgs ev)
+    {
+        if (Round.IsRoundEnded && !Config.Pickups.SpawnOnRoundEnd)
+            ev.AmmoPickup.Destroy();
+    }
+
+    private void OnDying(PlayerDyingEventArgs ev)
+    {
+        if (!ev.IsAllowed)
+            return;
+        
+        if (ev.Player.Role.IsAlive() && Round.IsRoundEnded && !Config.Pickups.SpawnOnRoundEnd)
+            ev.Player.ClearInventory();
     }
 
     private IEnumerator<float> CleanupPickups()
     {
+        var stopwatch = new Stopwatch();
+        
+        var pickupsTotalLimit = Mathf.Max(Config.Pickups.TotalLimit, 0);
+        var coroutineDelay = Mathf.Max(Config.Pickups.CoroutineDelay, 0.1f);
+
+        RoundIsNotInProgress:
+        while (!Round.IsRoundInProgress)
+            yield return Timing.WaitForOneFrame;
+
+        while (Round.IsRoundInProgress)
+        {
+            var iteration = 0;
+            var cleanedPickupsCount = 0;
+
+            stopwatch.Restart();
+
+            var pickupsCount = Pickup.List.Count(x => x.IsSpawned() && !x.IsInUse && (!Config.Pickups.ExcludeServerPickupsOnRegular || !x.IsServer()) && (!Config.Pickups.ExcludeLockedPickupsOnRegular || !x.IsLocked));
+            
+            Logger.Debug($"Found {pickupsCount} pickup(-s) on map", Config.Debug);
+            
+            while (iteration == 0 || (pickupsTotalLimit > 0 && pickupsCount > pickupsTotalLimit && iteration < 2))
+            {
+                Logger.Debug($"Starting CleanupPickups process ({iteration}) ...", Config.Debug);
+                
+                foreach (var pickup in Pickup.List.Where(x => x.IsSpawned() && !x.IsInUse && (!Config.Pickups.ExcludeServerPickupsOnRegular || !x.IsServer()) && (!Config.Pickups.ExcludeLockedPickupsOnRegular || !x.IsLocked)).OrderByDescending(x => x.Base.PreviousOwner.IsSet ? x.Base.PreviousOwner.Stopwatch.ElapsedMilliseconds : 0))
+                {
+                    if (pickupsCount - cleanedPickupsCount <= pickupsTotalLimit && iteration == 1)
+                        break;
+                    
+                    if (!pickup.IsSpawned())
+                        continue;
+                    
+                    // this prevents from destroying active projectiles and deployable pickups
+                    
+                    if (pickup.Base is ThrownProjectile || pickup.Base is Scp244DeployablePickup)
+                        continue;
+                    
+                    // the game features its own system for pickups dropping from 106's pocket dimension
+                    
+                    if (Config.Pickups.ExcludePocketDimensionOnRegular && pickup.Room != null && pickup.Room.Name == RoomName.Pocket)
+                        continue;
+
+                    var maxPickupExistenceTime = pickup.GetMaxExistenceTime();
+                
+                    if ((maxPickupExistenceTime <= 0 || pickup.Base.PreviousOwner.Stopwatch.Elapsed.TotalSeconds < maxPickupExistenceTime || pickup.IsAnyPlayerNear()) && iteration == 0)
+                        continue;
+                    
+                    cleanedPickupsCount++;
+                    
+                    pickup.Destroy();
+                }
+                
+                iteration++;
+            }
+
+            stopwatch.Stop();
+
+            if (cleanedPickupsCount > 0)
+            {
+                _cleanedPickups += cleanedPickupsCount;
+                Logger.Debug($"Succesfully cleaned {cleanedPickupsCount} / {_cleanedPickups} pickup(-s) in {stopwatch.ElapsedMilliseconds} ms", Config.Debug);
+            }
+            else
+            {
+                Logger.Debug("There is no pickups to clean", Config.Debug);
+            }
+            
+            yield return Timing.WaitForSeconds(coroutineDelay);
+        }
+        
+        goto RoundIsNotInProgress;
+    }
+
+    private IEnumerator<float> CleanupPickupsInZones(List<FacilityZone> facilityZones)
+    {
+        var cleanedPickupsCount = 0;
+        var stopwatch = Stopwatch.StartNew();
+
+        Logger.Debug($"Starting CleanupPickupsInZones process ({string.Join(",", facilityZones)})", Config.Debug);
+
+        foreach (var pickup in Pickup.List.Where(x => x.IsSpawned(false) && !x.IsInUse && (!Config.Pickups.ExcludeServerPickupsOnEvents || !x.IsServer()) && (!Config.Pickups.ExcludeLockedPickupsOnEvents || !x.IsLocked)))
+        {
+            if (!facilityZones.Contains(pickup.Position.GetZone()))
+                continue;
+            
+            if (!pickup.IsSpawned(false))
+                continue;
+            
+            // this prevents from destroying active projectiles (ignores deployable pickups this time)
+            
+            if (pickup.Base is ThrownProjectile)
+                continue;
+            
+            if (NetworkServer.spawned.ContainsKey(pickup.Base.netId))
+                pickup.Destroy();
+            else
+                Object.Destroy(pickup.Base);
+
+            cleanedPickupsCount++;
+        }
+
+        if (cleanedPickupsCount > 0)
+        {
+            _cleanedPickups += cleanedPickupsCount;
+            Logger.Debug($"Successfully cleaned {cleanedPickupsCount} / {_cleanedPickups} pickup(-s) in {stopwatch.ElapsedMilliseconds} ms ({string.Join(",", facilityZones)})", Config.Debug);
+        }
+        else
+        {
+            Logger.Debug($"There is no pickups to clean ({string.Join(",", facilityZones)})", Config.Debug);
+        }
+
+        stopwatch.Stop();
+        
         yield break;
     }
 
@@ -214,22 +384,23 @@ public class Core : Plugin
 
             stopwatch.Restart();
 
-            var ragdollsCount = Ragdoll.List.Count(Extensions.IsValid);
+            var ragdollsCount = Ragdoll.List.Count(x => x.IsSpawned() && (!Config.Ragdolls.ExcludeServerRagdollsOnRegular || !x.IsServer()));
             
-            while (iteration == 0 || (ragdollsCount > ragdollsTotalLimit && iteration < 2))
+            Logger.Debug($"Found {ragdollsCount} ragdoll(-s) on map", Config.Debug);
+            
+            while (iteration == 0 || (ragdollsTotalLimit > 0 && ragdollsCount > ragdollsTotalLimit && iteration < 2))
             {
-                Logger.Debug($"Found {ragdollsCount} ragdoll(-s) on map ({ragdollsTotalLimit})", Config.Debug);
                 Logger.Debug($"Starting CleanupRagdolls process ({iteration}) ...", Config.Debug);
                 
-                foreach (var ragdoll in Ragdoll.List.Where(Extensions.IsValid).OrderByDescending(x => x.Base._existenceTime))
+                foreach (var ragdoll in Ragdoll.List.Where(x => x.IsSpawned() && (!Config.Ragdolls.ExcludeServerRagdollsOnRegular || !x.IsServer())).OrderByDescending(x => x.Base.Info.ExistenceTime))
                 {
-                    if (Ragdoll.List.Count(Extensions.IsValid) <= ragdollsTotalLimit && iteration == 1)
+                    if (ragdollsCount - cleanedRagdollsCount <= ragdollsTotalLimit && iteration == 1)
                         break;
                     
-                    if (!Config.Ragdolls.IgnoreServerRagdolls && ragdoll.IsServer())
+                    if (!ragdoll.IsSpawned())
                         continue;
                     
-                    // This prevents from breaking SCP-3114 disguise and saves meat for zombies
+                    // this prevents from breaking SCP-3114 disguise and saves meat for zombies
                     
                     if (ragdoll.IsScp3114Disguise() || Player.List.Any(x => x.IsInteractingWithRagdoll(ragdoll)))
                         continue;
@@ -251,8 +422,8 @@ public class Core : Plugin
 
             if (cleanedRagdollsCount > 0)
             {
-                cleanedPickups += cleanedRagdollsCount;
-                Logger.Debug($"Succesfully cleaned {cleanedRagdollsCount} / {cleanedPickups} ragdoll(-s) in {stopwatch.ElapsedMilliseconds} ms", Config.Debug);
+                _cleanedRagdolls += cleanedRagdollsCount;
+                Logger.Debug($"Succesfully cleaned {cleanedRagdollsCount} / {_cleanedRagdolls} ragdoll(-s) in {stopwatch.ElapsedMilliseconds} ms", Config.Debug);
             }
             else
             {
@@ -272,12 +443,15 @@ public class Core : Plugin
 
         Logger.Debug($"Starting CleanupRagdollsInZones process ({string.Join(",", facilityZones)})", Config.Debug);
 
-        foreach (var ragdoll in Ragdoll.List.Where(Extensions.IsValid))
+        foreach (var ragdoll in Ragdoll.List.Where(x => x.IsSpawned(false) && (!Config.Ragdolls.ExcludeServerRagdollsOnEvents || !x.IsServer())))
         {
             if (!facilityZones.Contains(ragdoll.Base.CenterPoint.position.GetZone()))
                 continue;
             
-            // This prevents from breaking SCP-3114 disguise
+            if (!ragdoll.IsSpawned(false))
+                continue;
+            
+            // this prevents from breaking SCP-3114 disguise and saves meat for zombies
             
             if (ragdoll.IsScp3114Disguise() || Player.List.Any(x => x.IsInteractingWithRagdoll(ragdoll)))
                 continue;
@@ -289,8 +463,8 @@ public class Core : Plugin
 
         if (cleanedRagdollsCount > 0)
         {
-            cleanedRagdolls += cleanedRagdollsCount;
-            Logger.Debug($"Successfully cleaned {cleanedRagdollsCount} / {cleanedRagdolls} ragdoll(-s) in {stopwatch.ElapsedMilliseconds} ms ({string.Join(",", facilityZones)})", Config.Debug);
+            _cleanedRagdolls += cleanedRagdollsCount;
+            Logger.Debug($"Successfully cleaned {cleanedRagdollsCount} / {_cleanedRagdolls} ragdoll(-s) in {stopwatch.ElapsedMilliseconds} ms ({string.Join(",", facilityZones)})", Config.Debug);
         }
         else
         {
