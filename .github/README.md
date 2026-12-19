@@ -1,4 +1,4 @@
-<img src="../.github/img/cmm_logo.png" width="20%">
+<img src="https://github.com/CosmosZvezdo4kin/CleanMyMess/blob/master/.github/img/cmm_logo.png?raw=true" width="20%">
 
 # CleanMyMess
 LabAPI plugin that performs a gentle cleanup throughout the entire facility

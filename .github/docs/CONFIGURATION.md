@@ -82,12 +82,15 @@ Config file is located at `LabAPI/configs/.../CleanMyMess/config.yml`
 ## Proximity
 This setting is used to exclude pickups/ragdolls that have players nearby from the regular cleanup
 
-| Name                 | Description                                            | Default value |
-|----------------------|--------------------------------------------------------|---------------|
-| default_min_distance | Default minimum distance to the player                 | 12            |
-| faction_min_distance | Minimum distance based on player [faction](FACTION.md) | {}            |
-| team_min_distance    | Minimum distance based on player [team](TEAM.md)       | {}            |
-| role_min_distance    | Minimum distance based on player [role](ROLE_TYPE.md)  | {}            |
+| Name                 | Description                                              | Default value |
+|----------------------|----------------------------------------------------------|---------------|
+| default_min_distance | Default minimum distance to the player                   | 12            |
+| faction_min_distance | Minimum distance based on player [faction](FACTION.md)   | {}            |
+| team_min_distance    | Minimum distance based on player [team](TEAM.md)         | {}            |
+| role_min_distance    | Minimum distance based on player [role](ROLE_TYPE.md)    | {}            |
+
+> [!NOTE]
+> Setting the `*_min_distance` configuration values to `0` disables proximity check for specified roles, teams and factions
 
 > [!NOTE]
 > The minimum distance to the player is determined in the following order (configurations on the left have higher priority):

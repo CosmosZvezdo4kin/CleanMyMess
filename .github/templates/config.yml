@@ -13,7 +13,9 @@ pickups:
   default_max_existence_time: 240
   rarity_max_existence_time:
     Unique: -1
-  category_max_existence_time: {}
+  category_max_existence_time:
+    SCPItem: -1
+    SpecialWeapon: -1
   item_max_existence_time:
     Coin: 120
     Flashlight: 120
@@ -36,7 +38,6 @@ pickups:
     - HeavyContainment
     - Entrance
     - Surface
-    - Other
     - Other
   proximity_check:
     default_min_distance: 12

@@ -20,7 +20,12 @@ public class Pickups
     {
         { ItemRarity.Unique, -1 }
     };
-    public Dictionary<ItemCategory, float> CategoryMaxExistenceTime { get; set; } = new();
+
+    public Dictionary<ItemCategory, float> CategoryMaxExistenceTime { get; set; } = new()
+    {
+        { ItemCategory.SCPItem , -1 },
+        { ItemCategory.SpecialWeapon, -1 }
+    };
     public Dictionary<ItemType, float> ItemMaxExistenceTime { get; set; } = new()
     {
         { ItemType.Coin, 120 },
@@ -50,7 +55,6 @@ public class Pickups
         FacilityZone.HeavyContainment,
         FacilityZone.Entrance,
         FacilityZone.Surface,
-        FacilityZone.Other,
         FacilityZone.Other
     };
     public ProximityCheck ProximityCheck { get; set; } = new();
