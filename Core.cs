@@ -15,7 +15,6 @@ using LabApi.Features.Wrappers;
 using LabApi.Loader;
 using LabApi.Loader.Features.Plugins;
 using LabApi.Loader.Features.Plugins.Enums;
-using LightContainmentZoneDecontamination;
 using MapGeneration;
 using MEC;
 using Mirror;
@@ -31,9 +30,9 @@ namespace CleanMyMess;
 public class Core : Plugin
 {
     public override string Name => "CleanMyMess";
-    public override string Description => "CleanMyMess";
+    public override string Description => "LabAPI plugin that performs a gentle cleanup throughout the entire facility";
     public override string Author => "CosmosZvezdochkin";
-    public override Version Version => new(1, 0, 0);
+    public override Version Version => new(1, 0, 1);
     public override Version RequiredApiVersion => new(LabApiProperties.CompiledVersion);
     public override LoadPriority Priority => LoadPriority.Lowest;
 
@@ -293,8 +292,11 @@ public class Core : Plugin
                         continue;
 
                     var maxPickupExistenceTime = pickup.GetMaxExistenceTime();
+                    
+                    if (maxPickupExistenceTime < 0)
+                        continue;
                 
-                    if ((maxPickupExistenceTime <= 0 || pickup.Base.PreviousOwner.Stopwatch.Elapsed.TotalSeconds < maxPickupExistenceTime || pickup.IsAnyPlayerNear()) && iteration == 0)
+                    if ((maxPickupExistenceTime == 0 || pickup.Base.PreviousOwner.Stopwatch.Elapsed.TotalSeconds < maxPickupExistenceTime || pickup.IsAnyPlayerNear()) && iteration == 0)
                         continue;
                     
                     cleanedPickupsCount++;
@@ -406,8 +408,11 @@ public class Core : Plugin
                         continue;
 
                     var maxRagdollExistenceTime = ragdoll.GetMaxExistenceTime();
+                    
+                    if (maxRagdollExistenceTime < 0)
+                        continue;
                 
-                    if ((maxRagdollExistenceTime <= 0 || ragdoll.Base._existenceTime < maxRagdollExistenceTime || ragdoll.IsAnyPlayerNear()) && iteration == 0)
+                    if ((maxRagdollExistenceTime == 0 || ragdoll.Base._existenceTime < maxRagdollExistenceTime || ragdoll.IsAnyPlayerNear()) && iteration == 0)
                         continue;
                     
                     cleanedRagdollsCount++;

@@ -19,16 +19,16 @@ public static class Extensions
         
         var maxExistenceTime = 0f;
         
-        if (Core.Singleton.Config.Pickups.ItemMinExistenceTime.TryGetValue(pickup.Type, out maxExistenceTime))
+        if (Core.Singleton.Config.Pickups.ItemMaxExistenceTime.TryGetValue(pickup.Type, out maxExistenceTime))
             return maxExistenceTime;
         
-        if (Core.Singleton.Config.Pickups.CategoryMinExistenceTime.TryGetValue(pickup.Category, out maxExistenceTime))
+        if (Core.Singleton.Config.Pickups.CategoryMaxExistenceTime.TryGetValue(pickup.Category, out maxExistenceTime))
             return maxExistenceTime;
         
         if (Core.Singleton.Config.Pickups.RarityMaxExistenceTime.TryGetValue(pickup.Rarity, out maxExistenceTime))
             return maxExistenceTime;
         
-        return Mathf.Max(Core.Singleton.Config.Pickups.DefaultMaxExistenceTime, 0f);
+        return Mathf.Max(Core.Singleton.Config.Pickups.DefaultMaxExistenceTime, -1f);
     }
     
     public static float GetMaxExistenceTime(this Ragdoll ragdoll)
@@ -38,16 +38,16 @@ public static class Extensions
         
         var maxExistenceTime = 0f;
         
-        if (Core.Singleton.Config.Ragdolls.RoleMinExistenceTime.TryGetValue(ragdoll.Role, out maxExistenceTime))
+        if (Core.Singleton.Config.Ragdolls.RoleMaxExistenceTime.TryGetValue(ragdoll.Role, out maxExistenceTime))
             return maxExistenceTime;
         
-        if (Core.Singleton.Config.Ragdolls.TeamMinExistenceTime.TryGetValue(ragdoll.Role.GetTeam(), out maxExistenceTime))
+        if (Core.Singleton.Config.Ragdolls.TeamMaxExistenceTime.TryGetValue(ragdoll.Role.GetTeam(), out maxExistenceTime))
             return maxExistenceTime;
         
         if (Core.Singleton.Config.Ragdolls.FactionMaxExistenceTime.TryGetValue(ragdoll.Role.GetFaction(), out maxExistenceTime))
             return maxExistenceTime;
         
-        return Mathf.Max(Core.Singleton.Config.Ragdolls.DefaultMaxExistenceTime, 0f);
+        return Mathf.Max(Core.Singleton.Config.Ragdolls.DefaultMaxExistenceTime, -1f);
     }
     
     public static bool IsInteractingWithRagdoll(this Player player, Ragdoll ragdoll)

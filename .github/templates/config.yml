@@ -1,0 +1,74 @@
+debug: false
+dummy_mode: false
+pickups:
+  set_owner: true
+  spawn_on_round_end: false
+  exclude_server_pickups_on_regular: true
+  exclude_locked_pickups_on_regular: true
+  exclude_pocket_dimension_on_regular: true
+  exclude_server_pickups_on_events: false
+  exclude_locked_pickups_on_events: false
+  total_limit: 450
+  coroutine_delay: 20
+  default_max_existence_time: 240
+  rarity_max_existence_time:
+    Unique: -1
+  category_max_existence_time: {}
+  item_max_existence_time:
+    Coin: 120
+    Flashlight: 120
+    Radio: 120
+    ArmorLight: 160
+    Ammo9x19: 160
+    Ammo12gauge: 160
+    Ammo44cal: 160
+    Ammo556x45: 160
+    Ammo762x39: 160
+    ArmorCombat: 160
+  clean_zones_on_lcz_decontamination:
+    - LightContainment
+  clean_zones_on_warhead_detonation:
+    - LightContainment
+    - HeavyContainment
+    - Entrance
+  clean_zones_on_round_end:
+    - LightContainment
+    - HeavyContainment
+    - Entrance
+    - Surface
+    - Other
+    - Other
+  proximity_check:
+    default_min_distance: 12
+    faction_min_distance: {}
+    team_min_distance: {}
+    role_min_distance: {}
+ragdolls:
+  set_owner: true
+  spawn_on_round_end: false
+  exclude_server_ragdolls_on_regular: true
+  exclude_server_ragdolls_on_events: false
+  total_limit: 40
+  coroutine_delay: 20
+  default_max_existence_time: 240
+  faction_max_existence_time:
+    SCP: 120
+  team_max_existence_time: {}
+  role_max_existence_time: {}
+  clean_zones_on_lcz_decontamination:
+    - LightContainment
+  clean_zones_on_warhead_detonation:
+    - LightContainment
+    - HeavyContainment
+    - Entrance
+  clean_zones_on_round_end:
+    - LightContainment
+    - HeavyContainment
+    - Entrance
+    - Surface
+    - Other
+  proximity_check:
+    default_min_distance: 12
+    faction_min_distance: {}
+    team_min_distance: {}
+    role_min_distance: {}

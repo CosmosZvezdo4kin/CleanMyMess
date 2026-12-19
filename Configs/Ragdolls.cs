@@ -17,8 +17,8 @@ public class Ragdolls
     {
         { Faction.SCP, 120 }
     };
-    public Dictionary<Team, float> TeamMinExistenceTime { get; set; } = new();
-    public Dictionary<RoleTypeId, float> RoleMinExistenceTime { get; set; } = new();
+    public Dictionary<Team, float> TeamMaxExistenceTime { get; set; } = new();
+    public Dictionary<RoleTypeId, float> RoleMaxExistenceTime { get; set; } = new();
     public List<FacilityZone> CleanZonesOnLczDecontamination { get; set; } = new() 
     {
         FacilityZone.LightContainment

@@ -18,10 +18,10 @@ public class Pickups
     public float DefaultMaxExistenceTime { get; set; } = 240;
     public Dictionary<ItemRarity, float> RarityMaxExistenceTime { get; set; } = new()
     {
-        { ItemRarity.Unique, 0 }
+        { ItemRarity.Unique, -1 }
     };
-    public Dictionary<ItemCategory, float> CategoryMinExistenceTime { get; set; } = new();
-    public Dictionary<ItemType, float> ItemMinExistenceTime { get; set; } = new()
+    public Dictionary<ItemCategory, float> CategoryMaxExistenceTime { get; set; } = new();
+    public Dictionary<ItemType, float> ItemMaxExistenceTime { get; set; } = new()
     {
         { ItemType.Coin, 120 },
         { ItemType.Flashlight, 120 },
