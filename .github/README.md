@@ -53,6 +53,8 @@ It follows the same rules as the regular cleanup but completely ignores the dist
 Automatic cleanup, which is triggered by specific events (end of a round, LCZ decontamination, and warhead detonation)
 
 By default, it clears absolutely all pickups/ragdolls within the zones specified for a given event
+## No pickups and ragdolls at the end of the round
+By default, at the end of the round, the spawn of pickups and ragdolls is disabled (the `config spawn_on_round_end` is responsible for this)
 # FAQ
 ### What is this plugin for?
 To maintain server cleanliness and TPS without significantly interfering with player gameplay
